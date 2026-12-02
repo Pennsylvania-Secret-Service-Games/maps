@@ -207,6 +207,7 @@ struct WidgetStyle {
     int text_height = 20;
     int header_text_height = 26;
     int text_padding = 2;
+    int icon_width = 40;
 };
 
 class UI;
@@ -221,9 +222,11 @@ class Widget {
     virtual void on_render();
     virtual void on_created();
     virtual void update_bounds_from_text(string_view txt);
+    virtual void update_bounds_from_texture(Texture *texture);
     virtual void render_text_lines(string_view txt);
     virtual void render_text_lines_retrieve(string_view txt, int &out_x,
                                             int &out_y);
+    virtual void render_texture(Texture *texture, Color tint);
 };
 
 struct UIBUilderState {
@@ -280,6 +283,8 @@ class UI {
     void end_scrollbox();
     bool text_input(string &output, int height, bool clear_input_on_enter,
                     string_view name, int width = -1);
+    bool icon_button(Texture *texture);
+    void icon(Texture *texture);
 };
 
 struct TextButton : public Widget {
@@ -302,6 +307,26 @@ struct Text : public Widget {
     virtual void on_render();
     virtual void on_created();
 };
+struct IconButton : public Widget {
+  public:
+    Texture *texture_to_draw;
+
+  public:
+    virtual void on_update();
+    virtual void on_render();
+    virtual void on_created();
+};
+
+struct Icon : public Widget {
+  public:
+    Texture *texture_to_draw;
+
+  public:
+    virtual void on_update();
+    virtual void on_render();
+    virtual void on_created();
+};
+
 vector<string> split_text(string_view txt, int width, int text_height);
 
 struct BeginScissoring : public Widget {
@@ -735,6 +760,58 @@ void UI::ui_update_offset(Bounds bounds) {
             m_current_state.max_height = dy;
         }
     }
+}
+
+bool UI::icon_button(Texture *texture) {
+    IconButton b;
+    b.texture_to_draw = texture;
+    b.style = m_style;
+    Widget *tmp = this->create_new_widget(new_object<IconButton>(b));
+    Bounds bounds = tmp->bounds;
+    int m_x = GetMouseX();
+    int m_y = GetMouseY();
+    bool hit = IsMouseButtonReleased(MOUSE_BUTTON_LEFT);
+    bool col = (m_x >= bounds.x && m_x <= bounds.width + bounds.x &&
+                m_y >= bounds.y && m_y <= bounds.height + bounds.y);
+    return hit && col && are_bounds_visible(bounds);
+}
+
+void UI::icon(Texture *texture) {
+    Icon b;
+    b.texture_to_draw = texture;
+    b.style = m_style;
+    this->create_new_widget(new_object<Icon>(b));
+}
+
+void IconButton::on_update() {}
+
+void IconButton::on_created() {
+    update_bounds_from_texture(this->texture_to_draw);
+}
+
+void IconButton::on_render() {
+    DrawRectangleLines(bounds.x, bounds.y, bounds.width, bounds.height,
+                       style.background_color);
+    render_texture(texture_to_draw, WHITE);
+}
+
+void Icon::on_update() {}
+
+void Icon::on_created() { update_bounds_from_texture(this->texture_to_draw); }
+
+void Icon::on_render() { render_texture(texture_to_draw, WHITE); }
+
+void Widget::update_bounds_from_texture(Texture *texture) {
+    bounds.width = style.icon_width;
+    bounds.height =
+        ((float)texture->height / (float)texture->width) * (float)bounds.width;
+}
+
+void Widget::render_texture(Texture *texture, Color tint) {
+    Rectangle source = {0, 0, (float)texture->width, (float)texture->height};
+    Rectangle dest = {(float)bounds.x, (float)bounds.y, (float)bounds.width,
+                      (float)bounds.height};
+    DrawTexturePro(*texture, source, dest, {}, 0, tint);
 }
 #endif
 #endif

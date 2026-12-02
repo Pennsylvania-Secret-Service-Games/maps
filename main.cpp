@@ -10,6 +10,7 @@ int main(void) {
     bool show_second_text = false;
     int count = 0;
     string last_input = "";
+    Texture icon = LoadTexture("test_icon.png");
     while (!WindowShouldClose()) {
         {
             ui.begin_frame();
@@ -27,11 +28,11 @@ int main(void) {
             }
             ui.begin_panel_horizontal(0, 0, 600);
             ui.text("testing 1 2 3");
-            if (ui.text_button("inc gay")) {
+            if (ui.icon_button(&icon)) {
                 count += 1;
                 count = clamp(count, 0, 100);
             }
-            if (ui.text_button("dec gay")) {
+            if (ui.icon_button(&icon)) {
                 count -= 1;
                 count = clamp(count, 0, 100);
             }
